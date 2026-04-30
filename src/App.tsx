@@ -45,6 +45,14 @@ export default function App() {
     setStatus("loading");
     setStatusText("正在加载姿态模型...");
 
+    if (frameRef.current) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    lastVideoTimeRef.current = -1;
+
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("当前浏览器不支持摄像头访问，请换 Chrome 或 Safari 试试。");
@@ -75,6 +83,12 @@ export default function App() {
       setStatusText("正在实时检测动作");
       runDetectionLoop();
     } catch (error) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+
       const message =
         error instanceof Error
           ? error.message
@@ -142,6 +156,7 @@ export default function App() {
       ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
     }
 
+    lastVideoTimeRef.current = -1;
     setStatus("idle");
     setStatusText("已停止");
     setFeedback(initialFeedback);
